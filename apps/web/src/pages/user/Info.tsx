@@ -1,0 +1,25 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { api } from '../../lib/api';
+import { useInvalidation } from '../../lib/invalidation';
+import { PageHero, Panel } from '../../components/Studio';
+import '../../styles/operations.css';
+
+const steps = [
+  ['01','Introduce your school','Keep school identity, address and principal contacts up to date.','/user/school-registration','Open school profile'],
+  ['02','Find an event','Browse the event calendar and submit a registration with any notes for the team.','/user/events','Explore events'],
+  ['03','Check the details','Review your registration status, event date and expected arrival when provided.','/user/status','Check event status'],
+  ['04','Continue discovering','Explore practical experiments, interactive games and quizzes with your learners.','/user/experiments','Explore experiments']
+];
+export default function Info() {
+  const [eventSummary, setEventSummary] = useState<{ total: number; next?: any }>({ total: 0 });
+  const load = () => { let active = true; api.get('/events', { params: { _refresh: Date.now() } }).then(({ data }) => { if (!active) return; const current = data.filter((event: any) => !['CANCELLED', 'COMPLETED'].includes(event.status)); setEventSummary({ total: current.length, next: current.sort((a: any, b: any) => String(a.scheduledDate || '').localeCompare(String(b.scheduledDate || '')))[0] }); }).catch(() => {}); return () => { active = false; }; };
+  useEffect(load, []);
+  useInvalidation('events', () => { void load(); });
+  return <div className="ops-page"><PageHero eyebrow="THE INITIATIVE · SCIENCE ON WHEEL" title="Big questions. Hands-on discovery." description="Science on Wheel connects schools with mobile science learning. This portal brings school information, event registration and classroom learning resources together." accent="cyan" actions={<><Link className="secondary-button ops-link" to="/user">← Back to dashboard</Link><Link className="primary ops-link" to="/user/events">Explore the event calendar ↗</Link></>} />
+    <Panel title="Live event connection" subtitle="This summary is loaded from the current event records."><p>{eventSummary.total ? `${eventSummary.total} open event${eventSummary.total === 1 ? '' : 's'} currently available.` : 'No open events are currently listed.'} {eventSummary.next && <><strong>Next: {eventSummary.next.title}</strong>{eventSummary.next.scheduledDate ? ` on ${new Date(eventSummary.next.scheduledDate).toLocaleDateString()}` : ''}.</>}</p><Link to="/user/events">Refresh and view event details →</Link></Panel>
+    <div className="ops-main-grid"><Panel title="Science beyond the textbook" subtitle="A school workspace for practical STEM learning."><div className="ops-info-feature"><img src="/science-card.svg" alt="Illustration of science learning"/><div><span className="ops-kicker">CONNECT · EXPLORE · LEARN</span><h2>A starting point for curious minds.</h2><p>Find experiments in Physics, Chemistry, Zoology, Botany and Mathematics. Prepare for science sessions and keep learning through the portal's games and quizzes.</p></div></div></Panel><Panel title="What you can do here"><ul className="ops-check-list"><li>Maintain your school's profile and contact details</li><li>Create individual accounts for school staff</li><li>Register for events and read status updates</li><li>Browse experiments and learning activities</li><li>Share event feedback</li><li>Explore the historical field-visit archive</li></ul></Panel></div>
+    <Panel title="From your school to your next session" subtitle="Four useful starting points. These are portal tasks, not a visit approval timeline."><div className="ops-guide-grid">{steps.map(([n,title,description,to,label])=><article className="ops-guide" key={n}><span className="ops-guide-number">{n}</span><h3>{title}</h3><p>{description}</p><Link to={to}>{label} →</Link></article>)}</div></Panel>
+    <div className="ops-main-grid"><Panel title="A few helpful answers"><div className="ops-faq"><details><summary>Does registration confirm a visit?</summary><p>A submission creates a registration record. Check Event Status for the recorded registration decision and event schedule.</p></details><details><summary>Where do I find the arrival time?</summary><p>Event Status shows the expected arrival if the event team has provided it. An empty arrival field means that information is not available yet.</p></details><details><summary>Can staff have separate accounts?</summary><p>Use School Coordinators to create a staff login. The account is created with the school details on your current profile.</p></details></div></Panel><Panel title="Keep the learning going" subtitle="Choose your next activity."><div className="ops-link-list"><Link to="/user/games">Interactive science games <span>↗</span></Link><Link to="/user/quiz">Knowledge quizzes <span>↗</span></Link><Link to="/user/feedback">Share event feedback <span>↗</span></Link><Link to="/user/visits">Field-visit archive <span>↗</span></Link></div></Panel></div>
+  </div>;
+}

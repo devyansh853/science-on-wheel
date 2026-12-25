@@ -1,0 +1,1382 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model AIPrioritizationModel {
+  id                  String   @id @default(cuid())
+  schoolId            String
+  labAbsenceScore     Float
+  remoteLocationScore Float
+  studentCountScore   Float
+  finalCalculatedRank Int
+  createdAt           DateTime @default(now()) @db.Timestamp(6)
+  School              School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model ActivityEvent {
+  id        String   @id @default(cuid())
+  userId    String?
+  sessionId String
+  kind      String
+  path      String?
+  createdAt DateTime @default(now()) @db.Timestamp(6)
+  User      User?    @relation(fields: [userId], references: [id])
+
+  @@index([userId, createdAt])
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model Announcement {
+  id              String            @id @default(cuid())
+  title           String
+  content         String
+  kind            String?
+  targetRoles     RoleName[]
+  createdById     String?
+  createdAt       DateTime          @default(now()) @db.Timestamp(6)
+  User            User?             @relation(fields: [createdById], references: [id])
+  MessageDelivery MessageDelivery[]
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model AssignmentSubmission {
+  id                 String             @id @default(cuid())
+  assignmentId       String
+  studentId          String?
+  response           String
+  score              Int?
+  review             String?
+  reviewedById       String?
+  submittedAt        DateTime           @default(now()) @db.Timestamp(6)
+  reviewedAt         DateTime?          @db.Timestamp(6)
+  teacherId          String?
+  LearningAssignment LearningAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  User               User?              @relation(fields: [reviewedById], references: [id])
+  Student            Student?           @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  Teacher            Teacher?           @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model Attendance {
+  id           String   @id @default(cuid())
+  eventId      String
+  studentId    String?
+  isPresent    Boolean  @default(true)
+  recordedById String?
+  createdAt    DateTime @default(now()) @db.Timestamp(6)
+  teacherId    String?
+  Event        Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  User         User?    @relation(fields: [recordedById], references: [id])
+  Student      Student? @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  Teacher      Teacher? @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model AuditLog {
+  id          String   @id @default(cuid())
+  actorUserId String?
+  action      String
+  entity      String?
+  entityId    String?
+  ipAddress   String?
+  userAgent   String?
+  metadata    Json?
+  createdAt   DateTime @default(now()) @db.Timestamp(6)
+  User        User?    @relation(fields: [actorUserId], references: [id])
+
+  @@index([createdAt])
+  @@index([entity, entityId])
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model Block {
+  id         String   @id @default(cuid())
+  districtId String
+  name       String
+  District   District @relation(fields: [districtId], references: [id])
+  School     School[]
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model Bus {
+  id                   String                 @id @default(cuid())
+  busCode              String?
+  registrationNumber   String                 @unique
+  regionId             String
+  driverId             String?
+  seatingCapacity      Int                    @default(4)
+  status               BusStatus              @default(AVAILABLE)
+  currentLat           Float?
+  currentLng           Float?
+  lastGpsUpdate        DateTime?              @db.Timestamp(6)
+  insuranceExpiry      DateTime               @db.Timestamp(6)
+  fitnessExpiry        DateTime               @db.Timestamp(6)
+  serviceDate          DateTime?              @db.Timestamp(6)
+  User                 User?                  @relation(fields: [driverId], references: [id])
+  Region               Region                 @relation(fields: [regionId], references: [id])
+  BusMaintenanceRecord BusMaintenanceRecord[]
+  Equipment            Equipment[]
+  Event                Event[]
+  GPSPosition          GPSPosition[]
+  GpsDevice            GpsDevice[]
+  InventoryTransaction InventoryTransaction[]
+  OperationalIssue     OperationalIssue[]
+  RouteAssignment      RouteAssignment[]
+  Trip                 Trip[]
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model BusMaintenanceRecord {
+  id          String          @id @default(cuid())
+  busId       String
+  serviceType MaintenanceType @default(GENERAL_SERVICING)
+  costAmount  Float
+  serviceDate DateTime        @db.Timestamp(6)
+  nextDueDate DateTime        @db.Timestamp(6)
+  notes       String?
+  Bus         Bus             @relation(fields: [busId], references: [id])
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model Certificate {
+  id               String    @id @default(cuid())
+  publicCode       String    @unique
+  studentId        String
+  eventId          String?
+  title            String
+  qrCodeUrl        String?
+  issuedById       String?
+  issuedAt         DateTime  @default(now()) @db.Timestamp(6)
+  revokedAt        DateTime? @db.Timestamp(6)
+  revocationReason String?
+  Event            Event?    @relation(fields: [eventId], references: [id])
+  User             User?     @relation(fields: [issuedById], references: [id])
+  Student          Student   @relation(fields: [studentId], references: [id])
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model ClassroomLog {
+  id        String   @id @default(cuid())
+  eventId   String
+  authorId  String
+  category  String
+  notes     String
+  createdAt DateTime @default(now()) @db.Timestamp(6)
+  User      User     @relation(fields: [authorId], references: [id])
+  Event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model CompletionRequest {
+  id          String   @id @default(cuid())
+  eventId     String
+  requesterId String
+  evidence    String
+  status      String   @default("REQUESTED")
+  createdAt   DateTime @default(now()) @db.Timestamp(6)
+  updatedAt   DateTime @default(now()) @updatedAt @db.Timestamp(6)
+  Event       Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  User        User     @relation(fields: [requesterId], references: [id])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model Consumable {
+  id                    String                  @id @default(cuid())
+  name                  String
+  category              String
+  currentStock          Int
+  minimumStock          Int
+  unitMetric            String
+  expiryDate            DateTime?               @db.Timestamp(6)
+  ExperimentRequirement ExperimentRequirement[]
+  InventoryTransaction  InventoryTransaction[]
+  ProcurementRequest    ProcurementRequest[]
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model CurriculumNode {
+  id                   String             @id @default(cuid())
+  name                 String
+  type                 CurriculumNodeType
+  parentId             String?
+  description          String?
+  orderIndex           Int                @default(0)
+  isActive             Boolean            @default(true)
+  createdAt            DateTime           @default(now()) @db.Timestamp(6)
+  updatedAt            DateTime           @default(now()) @updatedAt @db.Timestamp(6)
+  CurriculumNode       CurriculumNode?    @relation("CurriculumNodeToCurriculumNode", fields: [parentId], references: [id])
+  other_CurriculumNode CurriculumNode[]   @relation("CurriculumNodeToCurriculumNode")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model DatewiseReport {
+  id                 String    @id @default(cuid())
+  reportDate         DateTime  @db.Date
+  kind               String    @default("DAILY")
+  reportKey          String    @unique
+  periodStart        DateTime  @db.Timestamp(6)
+  periodEnd          DateTime  @db.Timestamp(6)
+  schoolId           String?
+  districtId         String?
+  regionId           String?
+  totalEvents        Int       @default(0)
+  completedEvents    Int       @default(0)
+  totalSessions      Int       @default(0)
+  studentsPresent    Int       @default(0)
+  teachersPresent    Int       @default(0)
+  gamesPlayed        Int       @default(0)
+  quizAttempts       Int       @default(0)
+  feedbackCount      Int       @default(0)
+  certificatesIssued Int       @default(0)
+  avgQuizPercent     Float?
+  avgGameScore       Float?
+  avgFeedbackRating  Float?
+  summary            Json      @default("{}")
+  data               Json      @default("{}")
+  generatedById      String?
+  createdAt          DateTime  @default(now()) @db.Timestamp(6)
+  updatedAt          DateTime  @default(now()) @updatedAt @db.Timestamp(6)
+  District           District? @relation(fields: [districtId], references: [id], onUpdate: NoAction)
+  User               User?     @relation(fields: [generatedById], references: [id], onUpdate: NoAction)
+  Region             Region?   @relation(fields: [regionId], references: [id], onUpdate: NoAction)
+  School             School?   @relation(fields: [schoolId], references: [id], onUpdate: NoAction)
+
+  @@index([districtId, reportDate(sort: Desc)])
+  @@index([kind, reportDate(sort: Desc)])
+  @@index([reportDate(sort: Desc)])
+  @@index([schoolId, reportDate(sort: Desc)])
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model District {
+  id                       String                    @id @default(cuid())
+  regionId                 String
+  name                     String
+  Block                    Block[]
+  DatewiseReport           DatewiseReport[]
+  Region                   Region                    @relation(fields: [regionId], references: [id])
+  GeographicCoverageRecord GeographicCoverageRecord?
+  School                   School[]
+  User                     User[]
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model DocumentVault {
+  id           String   @id @default(cuid())
+  title        String
+  docType      DocType  @default(MISC)
+  fileUrl      String
+  uploadedById String
+  createdAt    DateTime @default(now()) @db.Timestamp(6)
+  User         User     @relation(fields: [uploadedById], references: [id])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model Equipment {
+  id                String              @id @default(cuid())
+  assetTag          String              @unique
+  equipmentMasterId String
+  status            EquipmentStatus     @default(AVAILABLE)
+  busId             String?
+  storageUnit       String?
+  purchaseDate      DateTime            @db.Timestamp(6)
+  cost              Float
+  Bus               Bus?                @relation(fields: [busId], references: [id])
+  EquipmentMaster   EquipmentMaster     @relation(fields: [equipmentMasterId], references: [id])
+  EquipmentMovement EquipmentMovement[]
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model EquipmentMaster {
+  id                    String                  @id @default(cuid())
+  name                  String
+  category              String
+  unit                  String                  @default("piece")
+  trackable             Boolean                 @default(true)
+  qrRequired            Boolean                 @default(false)
+  minimumStock          Int                     @default(0)
+  description           String?
+  isActive              Boolean                 @default(true)
+  createdAt             DateTime                @default(now()) @db.Timestamp(6)
+  updatedAt             DateTime                @default(now()) @updatedAt @db.Timestamp(6)
+  Equipment             Equipment[]
+  ExperimentRequirement ExperimentRequirement[]
+  ProcurementRequest    ProcurementRequest[]
+
+  @@unique([name, category])
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model EquipmentMovement {
+  id           String    @id @default(cuid())
+  equipmentId  String
+  fromLocation String
+  toLocation   String
+  movedById    String
+  createdAt    DateTime  @default(now()) @db.Timestamp(6)
+  Equipment    Equipment @relation(fields: [equipmentId], references: [id])
+  User         User      @relation(fields: [movedById], references: [id])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model Event {
+  id                     String                 @id @default(cuid())
+  eventCode              String?
+  title                  String?
+  schoolId               String
+  busId                  String?
+  eventDate              DateTime?              @db.Timestamp(6)
+  startTime              String?
+  endTime                String?
+  expectedStudentCount   Int?
+  status                 EventStatus            @default(REQUESTED)
+  experimentsFinalized   Boolean                @default(false)
+  learningMaterialsReady Boolean                @default(false)
+  readinessPercentage    Float                  @default(0)
+  description            String?
+  createdAt              DateTime               @default(now()) @db.Timestamp(6)
+  updatedAt              DateTime               @default(now()) @updatedAt @db.Timestamp(6)
+  Attendance             Attendance[]
+  Certificate            Certificate[]
+  ClassroomLog           ClassroomLog[]
+  CompletionRequest      CompletionRequest[]
+  Bus                    Bus?                   @relation(fields: [busId], references: [id])
+  School                 School                 @relation(fields: [schoolId], references: [id])
+  EventRegistration      EventRegistration[]
+  EventsOnCommunicator   EventsOnCommunicator[]
+  ExperimentSession      ExperimentSession[]
+  Feedback               Feedback[]
+  InventoryTransaction   InventoryTransaction[]
+  LearningAssignment     LearningAssignment[]
+  OperationalIssue       OperationalIssue[]
+  ProgramExperiment      ProgramExperiment[]
+  ReadinessCheck         ReadinessCheck[]
+
+  @@index([eventDate])
+  @@index([schoolId])
+  @@index([status])
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model EventRegistration {
+  id        String             @id @default(cuid())
+  userId    String
+  eventId   String
+  status    RegistrationStatus @default(PENDING)
+  notes     String?
+  createdAt DateTime           @default(now()) @db.Timestamp(6)
+  updatedAt DateTime           @default(now()) @updatedAt @db.Timestamp(6)
+  Event     Event              @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  User      User               @relation(fields: [userId], references: [id])
+
+  @@unique([userId, eventId])
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model EventsOnCommunicator {
+  eventId String
+  userId  String
+  Event   Event  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  User    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([eventId, userId])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model Experiment {
+  id                    String                  @id @default(cuid())
+  title                 String
+  subject               String                  @default("Physics")
+  topic                 String?
+  targetGradeRange      String?
+  difficultyLevel       String?
+  riskLevel             RiskLevel               @default(LOW)
+  description           String
+  objective             String?
+  procedure             String?
+  materials             String?
+  learningInfo          String?
+  safetyInstructions    String?
+  durationMinutes       Int?
+  isActive              Boolean                 @default(true)
+  createdAt             DateTime                @default(now()) @db.Timestamp(6)
+  updatedAt             DateTime                @default(now()) @updatedAt @db.Timestamp(6)
+  ExperimentRequirement ExperimentRequirement[]
+  ExperimentSession     ExperimentSession[]
+  Game                  Game[]
+  ProgramExperiment     ProgramExperiment[]
+  Quiz                  Quiz[]
+  QuizQuestion          QuizQuestion[]
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model ExperimentRequirement {
+  id                String           @id @default(cuid())
+  experimentId      String
+  equipmentMasterId String?
+  consumableId      String?
+  requiredQty       Int
+  isConsumable      Boolean          @default(false)
+  Consumable        Consumable?      @relation(fields: [consumableId], references: [id])
+  EquipmentMaster   EquipmentMaster? @relation(fields: [equipmentMasterId], references: [id])
+  Experiment        Experiment       @relation(fields: [experimentId], references: [id], onDelete: Cascade)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model ExperimentSession {
+  id                   String               @id @default(cuid())
+  eventId              String
+  experimentId         String
+  conductedById        String?
+  studentsParticipated Int?
+  durationMinutes      Int?
+  effectiveness        Int?
+  notes                String?
+  createdAt            DateTime             @default(now()) @db.Timestamp(6)
+  User                 User?                @relation(fields: [conductedById], references: [id])
+  Event                Event                @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  Experiment           Experiment           @relation(fields: [experimentId], references: [id])
+  SessionParticipant   SessionParticipant[]
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model Feedback {
+  id             String   @id @default(cuid())
+  userId         String
+  eventId        String?
+  schoolId       String?
+  respondentName String?
+  userRole       RoleName @default(STUDENT)
+  rating         Int      @default(5)
+  comments       String?
+  responses      Json     @default("{}")
+  createdAt      DateTime @default(now()) @db.Timestamp(6)
+  updatedAt      DateTime @default(now()) @updatedAt @db.Timestamp(6)
+  Event          Event?   @relation(fields: [eventId], references: [id])
+  School         School?  @relation(fields: [schoolId], references: [id])
+  User           User     @relation(fields: [userId], references: [id])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model GPSPosition {
+  id          String     @id @default(cuid())
+  busId       String
+  gpsDeviceId String?
+  tripId      String?
+  latitude    Float
+  longitude   Float
+  speedKmH    Float?
+  heading     Float?
+  recordedAt  DateTime   @db.Timestamp(6)
+  isLive      Boolean    @default(true)
+  createdAt   DateTime   @default(now()) @db.Timestamp(6)
+  Bus         Bus        @relation(fields: [busId], references: [id])
+  GpsDevice   GpsDevice? @relation(fields: [gpsDeviceId], references: [id])
+  Trip        Trip?      @relation(fields: [tripId], references: [id])
+
+  @@index([busId, recordedAt])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model Game {
+  id                     String        @id @default(cuid())
+  title                  String
+  slug                   String        @unique
+  subject                String        @default("Physics")
+  experimentId           String?
+  description            String
+  instructions           String
+  difficulty             String        @default("Easy")
+  maxScore               Int           @default(100)
+  xpReward               Int           @default(50)
+  defaultLinkInitialized Boolean       @default(false)
+  icon                   String        @default("🎮")
+  isActive               Boolean       @default(true)
+  createdAt              DateTime      @default(now()) @db.Timestamp(6)
+  updatedAt              DateTime      @default(now()) @updatedAt @db.Timestamp(6)
+  Experiment             Experiment?   @relation(fields: [experimentId], references: [id])
+  GameAttempt            GameAttempt[]
+  GameScore              GameScore[]
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model GameAttempt {
+  id          String      @id @default(cuid())
+  userId      String
+  gameId      String
+  slug        String
+  challenge   String
+  xpReward    Int
+  result      String?
+  expiresAt   DateTime    @db.Timestamp(6)
+  submittedAt DateTime?   @db.Timestamp(6)
+  createdAt   DateTime    @default(now()) @db.Timestamp(6)
+  Game        Game        @relation(fields: [gameId], references: [id])
+  User        User        @relation(fields: [userId], references: [id])
+  GameScore   GameScore[]
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model GameScore {
+  id           String       @id @default(cuid())
+  userId       String
+  gameId       String
+  attemptId    String?
+  score        Int
+  xpEarned     Int          @default(0)
+  timeSpentSec Int          @default(0)
+  createdAt    DateTime     @default(now()) @db.Timestamp(6)
+  GameAttempt  GameAttempt? @relation(fields: [attemptId], references: [id])
+  Game         Game         @relation(fields: [gameId], references: [id])
+  User         User         @relation(fields: [userId], references: [id])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model GeographicCoverageRecord {
+  id                 String   @id @default(cuid())
+  districtId         String   @unique
+  totalSchools       Int
+  schoolsCovered     Int
+  coveragePercentage Float
+  updatedAt          DateTime @default(now()) @updatedAt @db.Timestamp(6)
+  District           District @relation(fields: [districtId], references: [id])
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model GpsDevice {
+  id           String          @id @default(cuid())
+  imeiNumber   String          @unique
+  busId        String?
+  providerName String          @default("STANDARD_TELEMETRY")
+  status       GpsDeviceStatus @default(ACTIVE)
+  installedAt  DateTime        @default(now()) @db.Timestamp(6)
+  lastSeenAt   DateTime?       @db.Timestamp(6)
+  GPSPosition  GPSPosition[]
+  Bus          Bus?            @relation(fields: [busId], references: [id])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model InventoryTransaction {
+  id            String                   @id @default(cuid())
+  consumableId  String
+  busId         String?
+  eventId       String?
+  quantity      Int
+  type          InventoryTransactionType
+  referenceType String?
+  referenceId   String?
+  performedById String?
+  notes         String?
+  createdAt     DateTime                 @default(now()) @db.Timestamp(6)
+  Bus           Bus?                     @relation(fields: [busId], references: [id])
+  Consumable    Consumable               @relation(fields: [consumableId], references: [id])
+  Event         Event?                   @relation(fields: [eventId], references: [id])
+  User          User?                    @relation(fields: [performedById], references: [id])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model LearningAssignment {
+  id                   String                 @id @default(cuid())
+  createdById          String
+  eventId              String?
+  resourceId           String?
+  schoolId             String?
+  title                String
+  instructions         String
+  phase                String
+  dueAt                DateTime?              @db.Timestamp(6)
+  maxScore             Int                    @default(100)
+  isPublished          Boolean                @default(false)
+  createdAt            DateTime               @default(now()) @db.Timestamp(6)
+  AssignmentSubmission AssignmentSubmission[]
+  User                 User                   @relation(fields: [createdById], references: [id])
+  Event                Event?                 @relation(fields: [eventId], references: [id])
+  LearningResource     LearningResource?      @relation(fields: [resourceId], references: [id])
+  School               School?                @relation(fields: [schoolId], references: [id])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model LearningResource {
+  id                 String               @id @default(cuid())
+  authorId           String?
+  title              String
+  resourceType       ResourceType         @default(PDF)
+  subject            String
+  targetGrade        String?
+  fileUrl            String?
+  body               String?
+  safetyLevel        String               @default("SUPERVISED")
+  isPublished        Boolean              @default(false)
+  version            Int                  @default(1)
+  createdAt          DateTime             @default(now()) @db.Timestamp(6)
+  updatedAt          DateTime             @default(now()) @updatedAt @db.Timestamp(6)
+  LearningAssignment LearningAssignment[]
+  User               User?                @relation(fields: [authorId], references: [id])
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model MessageDelivery {
+  id             String       @id @default(cuid())
+  announcementId String
+  userId         String
+  readAt         DateTime?    @db.Timestamp(6)
+  Announcement   Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  User           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([announcementId, userId])
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String?
+  title     String
+  message   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now()) @db.Timestamp(6)
+  User      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model OperationalExpense {
+  id            String          @id @default(cuid())
+  category      ExpenseCategory @default(MISC)
+  amount        Float
+  expenseDate   DateTime        @db.Timestamp(6)
+  receiptUrl    String?
+  description   String
+  submittedById String
+  User          User            @relation(fields: [submittedById], references: [id])
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model OperationalIssue {
+  id                                             String        @id @default(cuid())
+  category                                       IssueCategory
+  description                                    String
+  location                                       String?
+  evidenceUrl                                    String?
+  status                                         IssueStatus   @default(OPEN)
+  assignedResolverId                             String?
+  resolution                                     String?
+  reportedById                                   String
+  regionId                                       String?
+  busId                                          String?
+  schoolId                                       String?
+  eventId                                        String?
+  createdAt                                      DateTime      @default(now()) @db.Timestamp(6)
+  updatedAt                                      DateTime      @default(now()) @updatedAt @db.Timestamp(6)
+  User_OperationalIssue_assignedResolverIdToUser User?         @relation("OperationalIssue_assignedResolverIdToUser", fields: [assignedResolverId], references: [id])
+  Bus                                            Bus?          @relation(fields: [busId], references: [id])
+  Event                                          Event?        @relation(fields: [eventId], references: [id])
+  Region                                         Region?       @relation(fields: [regionId], references: [id])
+  User_OperationalIssue_reportedByIdToUser       User          @relation("OperationalIssue_reportedByIdToUser", fields: [reportedById], references: [id])
+  School                                         School?       @relation(fields: [schoolId], references: [id])
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model Permission {
+  id             String           @id @default(cuid())
+  key            String           @unique
+  description    String?
+  createdAt      DateTime         @default(now()) @db.Timestamp(6)
+  updatedAt      DateTime         @default(now()) @updatedAt @db.Timestamp(6)
+  RolePermission RolePermission[]
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model ProcurementRequest {
+  id                String            @id @default(cuid())
+  equipmentMasterId String?
+  consumableId      String?
+  itemName          String?
+  quantity          Int
+  estimatedCost     Float
+  requestedById     String
+  status            ProcurementStatus @default(PENDING)
+  createdAt         DateTime          @default(now()) @db.Timestamp(6)
+  Consumable        Consumable?       @relation(fields: [consumableId], references: [id])
+  EquipmentMaster   EquipmentMaster?  @relation(fields: [equipmentMasterId], references: [id])
+  User              User              @relation(fields: [requestedById], references: [id])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model ProgramExperiment {
+  id              String     @id @default(cuid())
+  eventId         String
+  experimentId    String
+  sequence        Int        @default(1)
+  objectives      String
+  durationMinutes Int
+  targetGrade     String?
+  facilitatorId   String?
+  Event           Event      @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  Experiment      Experiment @relation(fields: [experimentId], references: [id])
+  User            User?      @relation(fields: [facilitatorId], references: [id])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model Quiz {
+  id           String         @id @default(cuid())
+  experimentId String
+  title        String
+  totalMarks   Int
+  createdAt    DateTime       @default(now()) @db.Timestamp(6)
+  Experiment   Experiment     @relation(fields: [experimentId], references: [id])
+  QuizAttempt  QuizAttempt[]
+  QuizQuestion QuizQuestion[]
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model QuizAttempt {
+  id        String   @id @default(cuid())
+  quizId    String?
+  userId    String?
+  studentId String?
+  score     Int
+  maxScore  Int
+  accuracy  Float?
+  createdAt DateTime @default(now()) @db.Timestamp(6)
+  Quiz      Quiz?    @relation(fields: [quizId], references: [id])
+  Student   Student? @relation(fields: [studentId], references: [id])
+  User      User?    @relation(fields: [userId], references: [id])
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model QuizQuestion {
+  id            String      @id @default(cuid())
+  quizId        String?
+  experimentId  String?
+  subject       String      @default("Physics")
+  questionText  String
+  options       String[]
+  correctOption Int
+  explanation   String?
+  createdAt     DateTime    @default(now()) @db.Timestamp(6)
+  updatedAt     DateTime    @default(now()) @updatedAt @db.Timestamp(6)
+  Experiment    Experiment? @relation(fields: [experimentId], references: [id])
+  Quiz          Quiz?       @relation(fields: [quizId], references: [id], onDelete: Cascade)
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model ReadinessCheck {
+  id           String   @id @default(cuid())
+  eventId      String
+  category     String
+  label        String
+  completed    Boolean  @default(false)
+  evidence     String?
+  reviewedById String?
+  updatedAt    DateTime @default(now()) @updatedAt @db.Timestamp(6)
+  Event        Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  User         User?    @relation(fields: [reviewedById], references: [id])
+
+  @@unique([eventId, category, label])
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model Region {
+  id                    String                  @id @default(cuid())
+  stateId               String
+  name                  String
+  Bus                   Bus[]
+  DatewiseReport        DatewiseReport[]
+  District              District[]
+  OperationalIssue      OperationalIssue[]
+  State                 State                   @relation(fields: [stateId], references: [id])
+  Route                 Route[]
+  School                School[]
+  StaffTravelAssignment StaffTravelAssignment[]
+  User                  User[]
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model ReportSnapshot {
+  id            String   @id @default(cuid())
+  month         String
+  kind          String
+  periodStart   DateTime @db.Timestamp(6)
+  periodEnd     DateTime @db.Timestamp(6)
+  generatedById String?
+  autoKey       String?
+  data          Json
+  createdAt     DateTime @default(now()) @db.Timestamp(6)
+  User          User?    @relation(fields: [generatedById], references: [id])
+
+  @@index([month, createdAt(sort: Desc)])
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model Role {
+  id             String           @id @default(cuid())
+  name           String           @unique
+  description    String?
+  createdAt      DateTime         @default(now()) @db.Timestamp(6)
+  updatedAt      DateTime         @default(now()) @updatedAt @db.Timestamp(6)
+  RolePermission RolePermission[]
+  User           User[]
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model RolePermission {
+  roleId       String
+  permissionId String
+  assignedAt   DateTime   @default(now()) @db.Timestamp(6)
+  Permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+  Role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model Route {
+  id                String            @id @default(cuid())
+  routeCode         String            @unique
+  routeName         String
+  regionId          String?
+  status            RouteStatus       @default(DRAFT)
+  startLocation     String
+  endLocation       String
+  totalDistanceKm   Float             @default(0)
+  durationMinutes   Int               @default(0)
+  waypointsJson     Json?
+  routeGeometryJson Json?
+  optimizationScore Float?            @default(0)
+  createdAt         DateTime          @default(now()) @db.Timestamp(6)
+  updatedAt         DateTime          @default(now()) @updatedAt @db.Timestamp(6)
+  Region            Region?           @relation(fields: [regionId], references: [id])
+  RouteAssignment   RouteAssignment[]
+  RouteStop         RouteStop[]
+  Trip              Trip[]
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model RouteAssignment {
+  id         String   @id @default(cuid())
+  routeId    String
+  busId      String
+  driverId   String
+  status     String   @default("ACTIVE")
+  assignedAt DateTime @default(now()) @db.Timestamp(6)
+  Bus        Bus      @relation(fields: [busId], references: [id])
+  User       User     @relation(fields: [driverId], references: [id])
+  Route      Route    @relation(fields: [routeId], references: [id])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model RouteStop {
+  id               String     @id @default(cuid())
+  routeId          String
+  schoolId         String?
+  stopOrder        Int
+  stopName         String
+  latitude         Float
+  longitude        Float
+  plannedArrival   DateTime?  @db.Timestamp(6)
+  plannedDeparture DateTime?  @db.Timestamp(6)
+  actualArrival    DateTime?  @db.Timestamp(6)
+  actualDeparture  DateTime?  @db.Timestamp(6)
+  status           StopStatus @default(PENDING)
+  notes            String?
+  Route            Route      @relation(fields: [routeId], references: [id], onDelete: Cascade)
+  School           School?    @relation(fields: [schoolId], references: [id])
+
+  @@index([routeId])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model School {
+  id                    String                  @id @default(cuid())
+  identityKey           String?
+  udiseCode             String?
+  name                  String
+  schoolType            String?
+  board                 String?
+  medium                String?
+  establishedYear       String?
+  address               String?
+  cityVillage           String?
+  pinCode               String?
+  regionId              String?
+  districtId            String?
+  blockId               String?
+  latitude              Float?
+  longitude             Float?
+  locationSource        String?                 @default("GEOCODED")
+  locationVerified      Boolean                 @default(false)
+  principalName         String?
+  principalPhone        String?
+  principalEmail        String?
+  contactPhone          String?
+  totalStudents         Int?
+  hasScienceLab         Boolean                 @default(false)
+  hasElectricity        Boolean                 @default(true)
+  hasInternet           Boolean                 @default(false)
+  priorityScore         Float                   @default(0)
+  priorityCategory      PriorityCategory        @default(STANDARD)
+  createdAt             DateTime                @default(now()) @db.Timestamp(6)
+  updatedAt             DateTime                @default(now()) @updatedAt @db.Timestamp(6)
+  AIPrioritizationModel AIPrioritizationModel[]
+  DatewiseReport        DatewiseReport[]
+  Event                 Event[]
+  Feedback              Feedback[]
+  LearningAssignment    LearningAssignment[]
+  OperationalIssue      OperationalIssue[]
+  RouteStop             RouteStop[]
+  Block                 Block?                  @relation(fields: [blockId], references: [id], onDelete: Restrict)
+  District              District?               @relation(fields: [districtId], references: [id], onDelete: Restrict)
+  Region                Region?                 @relation(fields: [regionId], references: [id], onDelete: Restrict)
+  SchoolRegistration    SchoolRegistration[]
+  Student               Student[]
+  Teacher               Teacher[]
+  User                  User[]
+
+  @@index([districtId])
+  @@index([priorityCategory])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model SchoolRegistration {
+  id                   String             @id @default(cuid())
+  schoolId             String
+  preferredDate        DateTime           @db.Timestamp(6)
+  alternativeDate      DateTime?          @db.Timestamp(6)
+  expectedStudentCount Int
+  topicsRequested      String[]
+  status               RegistrationStatus @default(PENDING)
+  notes                String?
+  createdAt            DateTime           @default(now()) @db.Timestamp(6)
+  School               School             @relation(fields: [schoolId], references: [id])
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model Session {
+  id             String    @id @default(cuid())
+  userId         String
+  expiresAt      DateTime  @db.Timestamp(6)
+  lastActivityAt DateTime  @default(now()) @db.Timestamp(6)
+  revokedAt      DateTime? @db.Timestamp(6)
+  ipAddress      String?
+  userAgent      String?
+  createdAt      DateTime  @default(now()) @db.Timestamp(6)
+  User           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model SessionParticipant {
+  sessionId         String
+  studentId         String?
+  id                String            @id @default(cuid())
+  teacherId         String?
+  ExperimentSession ExperimentSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  Student           Student?          @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  Teacher           Teacher?          @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model StaffTravelAssignment {
+  id          String   @id @default(cuid())
+  userId      String
+  regionId    String
+  destination String
+  startDate   DateTime @db.Timestamp(6)
+  endDate     DateTime @db.Timestamp(6)
+  purpose     String
+  Region      Region   @relation(fields: [regionId], references: [id])
+  User        User     @relation(fields: [userId], references: [id])
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model State {
+  id     String   @id @default(cuid())
+  name   String
+  code   String   @unique
+  Region Region[]
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model Student {
+  id                         String                 @id @default(cuid())
+  userId                     String?
+  ownerId                    String?
+  schoolId                   String
+  name                       String
+  grade                      String
+  section                    String?
+  rollNumber                 String?
+  totalXp                    Int                    @default(0)
+  level                      Int                    @default(1)
+  isActive                   Boolean                @default(true)
+  createdAt                  DateTime               @default(now()) @db.Timestamp(6)
+  updatedAt                  DateTime               @default(now()) @updatedAt @db.Timestamp(6)
+  AssignmentSubmission       AssignmentSubmission[]
+  Attendance                 Attendance[]
+  Certificate                Certificate[]
+  QuizAttempt                QuizAttempt[]
+  SessionParticipant         SessionParticipant[]
+  User_Student_ownerIdToUser User?                  @relation("Student_ownerIdToUser", fields: [ownerId], references: [id])
+  School                     School                 @relation(fields: [schoolId], references: [id])
+  User_Student_userIdToUser  User?                  @relation("Student_userIdToUser", fields: [userId], references: [id])
+  StudentBadge               StudentBadge[]
+
+  @@index([schoolId])
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model StudentBadge {
+  id        String   @id @default(cuid())
+  studentId String
+  badgeName String
+  iconUrl   String?
+  earnedAt  DateTime @default(now()) @db.Timestamp(6)
+  Student   Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([studentId])
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model SystemConfig {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  value       String
+  description String?
+  updatedAt   DateTime @default(now()) @updatedAt @db.Timestamp(6)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model Teacher {
+  id                         String                 @id @default(cuid())
+  userId                     String?
+  schoolId                   String
+  subjectTaught              String?
+  isActive                   Boolean                @default(true)
+  createdAt                  DateTime               @default(now()) @db.Timestamp(6)
+  updatedAt                  DateTime               @default(now()) @updatedAt @db.Timestamp(6)
+  name                       String?
+  ownerId                    String?
+  AssignmentSubmission       AssignmentSubmission[]
+  Attendance                 Attendance[]
+  SessionParticipant         SessionParticipant[]
+  User_Teacher_ownerIdToUser User?                  @relation("Teacher_ownerIdToUser", fields: [ownerId], references: [id])
+  School                     School                 @relation(fields: [schoolId], references: [id])
+  User_Teacher_userIdToUser  User?                  @relation("Teacher_userIdToUser", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([schoolId])
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model Trip {
+  id            String        @id @default(cuid())
+  tripCode      String        @unique
+  routeId       String
+  busId         String
+  driverId      String
+  status        TripStatus    @default(PLANNED)
+  scheduledDate DateTime      @db.Timestamp(6)
+  startedAt     DateTime?     @db.Timestamp(6)
+  completedAt   DateTime?     @db.Timestamp(6)
+  notes         String?
+  createdAt     DateTime      @default(now()) @db.Timestamp(6)
+  updatedAt     DateTime      @default(now()) @updatedAt @db.Timestamp(6)
+  GPSPosition   GPSPosition[]
+  Bus           Bus           @relation(fields: [busId], references: [id])
+  User          User          @relation(fields: [driverId], references: [id])
+  Route         Route         @relation(fields: [routeId], references: [id])
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model User {
+  id                                                         String                  @id @default(cuid())
+  username                                                   String?
+  email                                                      String                  @unique
+  passwordHash                                               String
+  name                                                       String
+  phone                                                      String?
+  avatarUrl                                                  String?
+  roleId                                                     String
+  accountType                                                AccountType?
+  status                                                     UserStatus              @default(ACTIVE)
+  schoolId                                                   String?
+  regionId                                                   String?
+  districtId                                                 String?
+  lastLoginAt                                                DateTime?               @db.Timestamp(6)
+  createdAt                                                  DateTime                @default(now()) @db.Timestamp(6)
+  updatedAt                                                  DateTime                @default(now()) @updatedAt @db.Timestamp(6)
+  ActivityEvent                                              ActivityEvent[]
+  Announcement                                               Announcement[]
+  AssignmentSubmission                                       AssignmentSubmission[]
+  Attendance                                                 Attendance[]
+  AuditLog                                                   AuditLog[]
+  Bus                                                        Bus[]
+  Certificate                                                Certificate[]
+  ClassroomLog                                               ClassroomLog[]
+  CompletionRequest                                          CompletionRequest[]
+  DatewiseReport                                             DatewiseReport[]
+  DocumentVault                                              DocumentVault[]
+  EquipmentMovement                                          EquipmentMovement[]
+  EventRegistration                                          EventRegistration[]
+  EventsOnCommunicator                                       EventsOnCommunicator[]
+  ExperimentSession                                          ExperimentSession[]
+  Feedback                                                   Feedback[]
+  GameAttempt                                                GameAttempt[]
+  GameScore                                                  GameScore[]
+  InventoryTransaction                                       InventoryTransaction[]
+  LearningAssignment                                         LearningAssignment[]
+  LearningResource                                           LearningResource[]
+  MessageDelivery                                            MessageDelivery[]
+  Notification                                               Notification[]
+  OperationalExpense                                         OperationalExpense[]
+  OperationalIssue_OperationalIssue_assignedResolverIdToUser OperationalIssue[]      @relation("OperationalIssue_assignedResolverIdToUser")
+  OperationalIssue_OperationalIssue_reportedByIdToUser       OperationalIssue[]      @relation("OperationalIssue_reportedByIdToUser")
+  ProcurementRequest                                         ProcurementRequest[]
+  ProgramExperiment                                          ProgramExperiment[]
+  QuizAttempt                                                QuizAttempt[]
+  ReadinessCheck                                             ReadinessCheck[]
+  ReportSnapshot                                             ReportSnapshot[]
+  RouteAssignment                                            RouteAssignment[]
+  Session                                                    Session[]
+  StaffTravelAssignment                                      StaffTravelAssignment[]
+  Student_Student_ownerIdToUser                              Student[]               @relation("Student_ownerIdToUser")
+  Student_Student_userIdToUser                               Student[]               @relation("Student_userIdToUser")
+  Teacher_Teacher_ownerIdToUser                              Teacher[]               @relation("Teacher_ownerIdToUser")
+  Teacher_Teacher_userIdToUser                               Teacher[]               @relation("Teacher_userIdToUser")
+  Trip                                                       Trip[]
+  District                                                   District?               @relation(fields: [districtId], references: [id], onDelete: Restrict)
+  Region                                                     Region?                 @relation(fields: [regionId], references: [id], onDelete: Restrict)
+  Role                                                       Role                    @relation(fields: [roleId], references: [id])
+  School                                                     School?                 @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  UserPresence                                               UserPresence?
+
+  @@index([roleId])
+  @@index([schoolId])
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model UserPresence {
+  userId           String   @id
+  lastSeenAt       DateTime @default(now()) @db.Timestamp(6)
+  path             String
+  playingAttemptId String?
+  User             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+enum AccountType {
+  SCHOOL
+  STUDENT
+}
+
+enum BusStatus {
+  AVAILABLE
+  ON_ROUTE
+  AT_SCHOOL
+  UNDER_MAINTENANCE
+  EMERGENCY
+}
+
+enum CurriculumNodeType {
+  CLASS
+  SUBJECT
+  CHAPTER
+  TOPIC
+  LEARNING_OBJECTIVE
+}
+
+enum DocType {
+  VEHICLE_FITNESS
+  CONSENT_FORM
+  INVOICE
+  DRIVER_LICENSE
+  PERMIT
+  MISC
+}
+
+enum EquipmentStatus {
+  AVAILABLE
+  ASSIGNED_TO_BUS
+  IN_MAINTENANCE
+  DAMAGED
+  MISSING
+}
+
+enum EventStatus {
+  REQUESTED
+  CONFIRMED
+  SCHEDULED
+  READINESS_VERIFIED
+  IN_TRANSIT
+  ON_SITE
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum ExpenseCategory {
+  FUEL
+  MAINTENANCE
+  FOOD
+  ACCOMMODATION
+  TOLL_PERMIT
+  MISC
+}
+
+enum GpsDeviceStatus {
+  ACTIVE
+  OFFLINE
+  FAULTY
+  UNASSOCIATED
+}
+
+enum InventoryTransactionType {
+  RECEIPT
+  ISSUE
+  RETURN
+  TRANSFER
+  ADJUSTMENT
+  DAMAGE
+  LOSS
+  CONSUMPTION
+}
+
+enum IssueCategory {
+  EQUIPMENT
+  INVENTORY
+  VEHICLE
+  SAFETY
+  TECHNICAL
+  SCHOOL_VISIT
+  OTHER
+}
+
+enum IssueStatus {
+  OPEN
+  ACKNOWLEDGED
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+enum MaintenanceType {
+  TYRE
+  BATTERY
+  ENGINE
+  GPS
+  GENERAL_SERVICING
+}
+
+enum PriorityCategory {
+  HIGH_OUTREACH
+  MEDIUM_PRIORITY
+  STANDARD
+}
+
+enum ProcurementStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  PURCHASED
+  DELIVERED
+}
+
+enum RegistrationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum ResourceType {
+  PDF
+  VIDEO
+  WORKSHEET
+  PRESENTATION
+  TEXT
+}
+
+enum RiskLevel {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum RoleName {
+  SUPER_ADMIN
+  REGIONAL_ADMIN
+  SCIENCE_COMMUNICATOR
+  TEACHER
+  STUDENT
+}
+
+enum RouteStatus {
+  DRAFT
+  PLANNED
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
+enum StopStatus {
+  PENDING
+  ARRIVED
+  DEPARTED
+  SKIPPED
+}
+
+enum TripStatus {
+  PLANNED
+  STARTED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  EMERGENCY
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+}

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 520">
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#071a3a"/><stop offset="1" stop-color="#0b4b78"/></linearGradient>
+ <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#e8fbff" stop-opacity=".92"/><stop offset="1" stop-color="#57c8f5" stop-opacity=".28"/></linearGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect width="900" height="520" rx="34" fill="url(#bg)"/>
+<g opacity=".18" fill="#fff"><circle cx="80" cy="70" r="2"/><circle cx="170" cy="120" r="3"/><circle cx="790" cy="100" r="2"/><circle cx="700" cy="58" r="3"/><circle cx="820" cy="300" r="2"/></g>
+<g transform="translate(70 80)">
+ <circle cx="130" cy="130" r="105" fill="#07152f" stroke="#27c7ff" stroke-width="3" opacity=".9"/>
+ <circle cx="130" cy="130" r="76" fill="none" stroke="#6ee7ff" stroke-width="2" stroke-dasharray="5 9"/>
+ <circle cx="130" cy="130" r="22" fill="#27c7ff" filter="url(#glow)"/>
+ <path d="M130 38v184M38 130h184" stroke="#6ee7ff" opacity=".35"/>
+ <path d="M77 84c26-25 75-24 103 1M76 176c28 24 74 24 104-1" fill="none" stroke="#fff" opacity=".5"/>
+ <text x="130" y="272" text-anchor="middle" font-family="Arial" font-size="20" font-weight="700" fill="#dffaff">MICRO-WORLD</text>
+</g>
+<g transform="translate(300 70)">
+ <path d="M115 30h70l18 36h-30l-8 108h-31l-8-108h-30z" fill="url(#glass)" stroke="#b8f5ff" stroke-width="3"/>
+ <path d="M128 118h44l-4 56h-36z" fill="#45d7a7" opacity=".82"/>
+ <path d="M120 92h56" stroke="#fff" stroke-width="4" opacity=".75"/>
+ <path d="M86 202c40-34 92-34 134 0" fill="none" stroke="#27c7ff" stroke-width="5"/>
+ <circle cx="105" cy="190" r="8" fill="#ffcf5c"/><circle cx="205" cy="185" r="7" fill="#ff7b8a"/>
+ <text x="152" y="260" text-anchor="middle" font-family="Arial" font-size="20" font-weight="700" fill="#dffaff">CHEMISTRY</text>
+</g>
+<g transform="translate(555 90)">
+ <path d="M90 60h95" stroke="#dffaff" stroke-width="12" stroke-linecap="round"/><path d="M108 72l-28 78h105l-28-78" fill="none" stroke="#b8f5ff" stroke-width="4"/>
+ <circle cx="133" cy="112" r="27" fill="none" stroke="#ffcf5c" stroke-width="6"/><circle cx="133" cy="112" r="7" fill="#ffcf5c"/>
+ <path d="M133 85c-18-32-51-37-75-11M133 139c18 32 51 37 75 11" fill="none" stroke="#67e8f9" stroke-width="3"/>
+ <path d="M62 188h142" stroke="#27c7ff" stroke-width="4"/>
+ <text x="133" y="240" text-anchor="middle" font-family="Arial" font-size="20" font-weight="700" fill="#dffaff">PHYSICS</text>
+</g>
+<g transform="translate(360 355)"><rect x="0" y="0" width="430" height="86" rx="20" fill="#0b274f" stroke="#27c7ff"/><text x="215" y="35" text-anchor="middle" font-family="Arial" font-size="16" font-weight="700" fill="#73e6ff">SCIENCE ON WHEEL</text><text x="215" y="62" text-anchor="middle" font-family="Arial" font-size="14" fill="#dbeafe">Observe • Experiment • Understand</text></g>
+</svg>

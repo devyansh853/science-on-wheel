@@ -1,0 +1,52 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
+
+test('verified progression is atomic, owned, expiring and replay-safe on SQLite', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'science-games-'));
+  const root = fileURLToPath(new URL('../../../../', import.meta.url));
+  process.env.DATABASE_URL = `file:${join(dir, 'test.db').replaceAll('\\', '/')}`;
+  assert.equal(process.env.SOW_SQLITE_TEST, '1', 'Run through npm run test:features');
+  execFileSync(process.execPath, [resolve(root, 'node_modules/prisma/build/index.js'), 'db', 'push', '--schema', resolve(root, '.cache/schema.test.prisma'), '--skip-generate'], { env: process.env, stdio: 'pipe' });
+  const { prisma } = await import('../lib/prisma.js');
+  const { ensureGameCatalogue, submitGameAttempt, GameError } = await import('./gameProgress.js');
+  try {
+    const user = await prisma.user.create({ data: { username: 'lab-owner', email: 'owner@example.test', name: 'Owner', passwordHash: 'unused-test-hash' } });
+    const other = await prisma.user.create({ data: { username: 'lab-other', email: 'other@example.test', name: 'Other', passwordHash: 'unused-test-hash' } });
+    await Promise.all([ensureGameCatalogue(), ensureGameCatalogue()]);
+    assert.equal(await prisma.game.count(), 6); assert.equal(await prisma.experiment.count(), 6);
+    const game = (await prisma.game.findUnique({ where: { slug: 'orbital-slingshot' } }))!;
+    const makeAttempt = () => prisma.gameAttempt.create({ data: { userId: user.id, gameId: game.id, slug: game.slug, challenge: JSON.stringify({ radiusKm: 8000, targetVelocity: 7.06, altitudeKm: 1629 }), xpReward: 60, expiresAt: new Date(Date.now() + 60000) } });
+    const attempt = await makeAttempt(), answers = { velocity: 7.06, angleDeg: 0 };
+    const status = (expected: number) => (e: unknown) => e instanceof GameError && e.status === expected;
+    await assert.rejects(submitGameAttempt(other.id, game.id, attempt.id, answers), status(404));
+    await assert.rejects(submitGameAttempt(user.id, game.id, attempt.id, { score: 100 }), status(400));
+    assert.equal((await prisma.gameAttempt.findUnique({ where: { id: attempt.id } }))?.submittedAt, null);
+    await prisma.gameScore.create({ data: { userId: user.id, gameId: game.id, score: 100, xpEarned: 999 } });
+    const [first, replay] = await Promise.all([submitGameAttempt(user.id, game.id, attempt.id, answers), submitGameAttempt(user.id, game.id, attempt.id, answers)]);
+    assert.deepEqual(replay, first); assert.equal(first.score, 100); assert.equal(first.totalXp, 60);
+    assert.equal(await prisma.gameScore.count({ where: { attemptId: attempt.id } }), 1);
+    const a2 = await makeAttempt(), a3 = await makeAttempt();
+    await Promise.all([submitGameAttempt(user.id, game.id, a2.id, answers), submitGameAttempt(user.id, game.id, a3.id, answers)]);
+    const profile = await prisma.userGamification.findUnique({ where: { userId: user.id } });
+    assert.equal(profile?.totalXp, 180); assert.equal(profile?.level, 2);
+    const expired = await makeAttempt();
+    await prisma.gameAttempt.update({ where: { id: expired.id }, data: { expiresAt: new Date(0) } });
+    await assert.rejects(submitGameAttempt(user.id, game.id, expired.id, answers), status(410));
+    const inactive = await makeAttempt();
+    await prisma.game.update({ where: { id: game.id }, data: { isActive: false, title: 'Admin edited title', xpReward: 7 } });
+    await ensureGameCatalogue();
+    const preserved = await prisma.game.findUnique({ where: { id: game.id } });
+    assert.equal(preserved?.title, 'Admin edited title'); assert.equal(preserved?.isActive, false); assert.equal(preserved?.xpReward, 7);
+    await assert.rejects(submitGameAttempt(user.id, game.id, inactive.id, answers), status(409));
+    assert.equal((await prisma.gameAttempt.findUnique({ where: { id: inactive.id } }))?.submittedAt, null);
+    assert.equal((await prisma.userGamification.findUnique({ where: { userId: user.id } }))?.totalXp, 180);
+    await prisma.game.update({ where: { id: game.id }, data: { experimentId: null } });
+    await ensureGameCatalogue();
+    assert.equal((await prisma.game.findUnique({ where: { id: game.id } }))?.experimentId, null, 'an admin-cleared experiment association stays cleared');
+  } finally { await prisma.$disconnect(); await rm(dir, { recursive: true, force: true }); }
+});
